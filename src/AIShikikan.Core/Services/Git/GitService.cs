@@ -602,37 +602,78 @@ public sealed class GitService : IDisposable
             .ToList();
     }
 
-    /// <summary>获取提交图谱。)</summary>
-    public IReadOnlyList<GitGraphLine> GetCommitGraph(GitWorkspaceContext ctx, int limit = 60) =>
+    /// <summary>获取提交图谱的结构化提交列表(按拓扑顺序, 最新在前)。</summary>
+    public IReadOnlyList<GitGraphCommit> GetCommitGraph(GitWorkspaceContext ctx, int limit = 60) =>
         GetCommitGraphAsync(ctx, limit).GetAwaiter().GetResult();
 
     /// <summary>异步版 <see cref="GetCommitGraph"/>。</summary>
-    public async Task<IReadOnlyList<GitGraphLine>> GetCommitGraphAsync(GitWorkspaceContext ctx, int limit = 60, CancellationToken ct = default)
+    public async Task<IReadOnlyList<GitGraphCommit>> GetCommitGraphAsync(GitWorkspaceContext ctx, int limit = 60, CancellationToken ct = default)
     {
         if (!ctx.IsValidRepo) return [];
         // -n 与数值必须分两个 argv: 之前合成单个 "-n 60" 依赖 git 短选项解析的未文档化行为,
         // 且失败时静默返回空图谱。--all 改为仅当前分支, 避免检查点 tag 膨胀后遍历全部 ref。
-        // C7: 用专用 30s 超时(DefaultTimeout 15s 对大仓库的 git log --graph 偏紧, 会静默退化成空图谱)
-        var r = await RunAsync(ctx.RepositoryRoot, GraphTimeout, ct, "log", "--graph", "--no-color",
-            "--pretty=format:%x01%h %s", "-n", limit.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
+        // C7: 用专用 30s 超时(DefaultTimeout 15s 对大仓库的 git log 偏紧, 会静默退化成空图谱)。
+        // 不用 --graph: 分支连线由 GUI 按 Parents 自行绘制, 命令行只需要结构化字段;
+        // 字段用 \x1f(单元分隔符)拼接, 它对 git 主题里可能出现的任何可打印字符都不冲突。
+        // --decorate=short 让 %D 出 "HEAD -> vibe" / "origin/vibe" / "tag: v1.0.0" 这类短装饰。
+        // 注意末尾的 -n <limit> 必须放在 --pretty 之后, 否则 format 串会被当成额外的 rev 参数。
+        var r = await RunAsync(ctx.RepositoryRoot, GraphTimeout, ct, "log", "--topo-order", "--decorate=short",
+            "--no-color", "--date=relative", "--pretty=format:%H%x1f%h%x1f%P%x1f%D%x1f%an%x1f%ar%x1f%s",
+            "-n", limit.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
         if (!r.Succeeded)
         {
             Log.Warn("Git", $"获取提交图谱失败: {r.Stderr.Trim()}");
             return [];
         }
 
-        var list = new List<GitGraphLine>();
+        var list = new List<GitGraphCommit>();
         foreach (var line in r.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
-            var sepIdx = line.IndexOf('\x01');
-            if (sepIdx < 0)
+            // Split(char, count) 最多切 7 段: 主题里即便混进 \x1f 也只会留在最后一段
+            var parts = line.Split('\x1f', 7);
+            if (parts.Length < 7)
             {
-                list.Add(new GitGraphLine { GraphPart = string.Empty, CommitPart = line });
+                Log.Warn("Git", $"提交图谱行字段不足, 已跳过: {line}");
                 continue;
             }
-            list.Add(new GitGraphLine { GraphPart = line[..sepIdx], CommitPart = line[(sepIdx + 1)..] });
+
+            var refs = ParseGraphRefs(parts[3]);
+            list.Add(new GitGraphCommit
+            {
+                Hash = parts[0],
+                ShortHash = parts[1],
+                Parents = ParseGraphParents(parts[2]),
+                Refs = refs,
+                Author = parts[4],
+                RelativeDate = parts[5],
+                Subject = parts[6],
+                // 只要装饰里出现裸 "HEAD" 或 "HEAD ->", 这一行就是当前 HEAD 指向的提交
+                IsHead = refs.Any(static x =>
+                    x.Equals("HEAD", StringComparison.Ordinal) ||
+                    x.StartsWith("HEAD ->", StringComparison.Ordinal))
+            });
         }
         return list;
+    }
+
+    /// <summary>解析 <c>%P</c> 的父提交列表: 空格分隔, 去空段; 初始提交为空串 → 空列表。</summary>
+    private static IReadOnlyList<string> ParseGraphParents(string raw)
+    {
+        var value = raw.Trim();
+        return value.Length == 0
+            ? []
+            : value.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
+    /// <summary>解析 <c>%D</c> 的 ref 装饰列表: 多项以 <c>", "</c> 分隔。</summary>
+    private static IReadOnlyList<string> ParseGraphRefs(string raw)
+    {
+        var value = raw.Trim();
+        if (value.Length == 0) return [];
+        return value.Split(", ", StringSplitOptions.RemoveEmptyEntries)
+            .Select(static s => s.Trim())
+            .Where(static s => s.Length > 0)
+            .ToList();
     }
 
     /// <summary>获取当前分支名(若 detached 返回 null)。)</summary>
@@ -743,11 +784,11 @@ public sealed class GitService : IDisposable
     private const int NetworkTimeout = 60;
 
     /// <summary>
-    /// <c>git log --graph</c> 的专用超时(秒)。
+    /// 提交图谱(<c>git log</c>)的专用超时(秒)。
     /// </summary>
     /// <remarks>
-    /// C7: 大仓库上 <c>git log --graph</c> 走 15s 的 <see cref="DefaultTimeout"/> 偏紧,
-    /// 超时会静默返回空图谱(只留一条 Warn), 用户看不出是超时而不是"没有提交"。
+    /// C7: 大仓库上 <c>git log --topo-order</c> 走 15s 的 <see cref="DefaultTimeout"/> 偏紧,
+    /// 超时会静默返回空列表(只留一条 Warn), 用户看不出是超时而不是"没有提交"。
     /// 只放宽这一条命令, <see cref="NetworkTimeout"/>(pull/push 的 60s 网络上限)是有意设定, 不动。
     /// </remarks>
     private const int GraphTimeout = 30;
@@ -1011,7 +1052,7 @@ public sealed class GitService : IDisposable
 /// <summary>废弃 Git 步骤机制(旧版本子代理自动建分支)的残留统计。</summary>
 /// <remarks>
 /// 历史上定义在 <c>GitService.cs</c> 文件末尾(服务类之外), 位置确实怪异: 它是一个纯数据类型,
-/// 语义上应与 <c>GitCommandResult</c> / <c>GitFileStatus</c> / <c>GitGraphLine</c> 一起放在 <c>GitTypes.cs</c>。
+/// 语义上应与 <c>GitCommandResult</c> / <c>GitFileStatus</c> / <c>GitGraphCommit</c> 一起放在 <c>GitTypes.cs</c>。
 /// 目前它未注册进 <c>AppJsonContext</c>, 迁移本身是安全的; 但迁移会牵动多个 agent 的文件清单,
 /// 收益不抵风险, 因此暂不迁移, 仅在此标注以便后续单独处理。
 /// </remarks>

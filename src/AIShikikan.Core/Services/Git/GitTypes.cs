@@ -61,8 +61,42 @@ public record GitFileStatus
     };
 }
 
-public record GitGraphLine
+/// <summary>提交图谱中的单个提交(结构化数据, 供 GUI 自行绘制连线)。</summary>
+/// <remarks>
+/// 这里刻意不提供任何字符画/缩进信息: 分支线的走向由 GUI 用 Canvas 按 <see cref="Parents"/> 关系推导,
+/// Core 只负责把 <c>git log</c> 的字段原样搬出来。旧的 <c>GitGraphLine</c>(GraphPart/CommitPart 两段字符)
+/// 因此被删除 —— 字符画一旦进了数据层, GUI 就只能"显示"而不能"绘制"。
+/// </remarks>
+public sealed record GitGraphCommit
 {
-    public string GraphPart { get; init; } = string.Empty;
-    public string CommitPart { get; init; } = string.Empty;
+    /// <summary>完整 SHA(%H)。</summary>
+    public required string Hash { get; init; }
+
+    /// <summary>短 SHA(%h)。</summary>
+    public required string ShortHash { get; init; }
+
+    /// <summary>父提交的完整 SHA 列表; 无父提交(初始提交)时为空。</summary>
+    public IReadOnlyList<string> Parents { get; init; } = [];
+
+    /// <summary>该提交上的 ref 装饰(%D), 如 <c>HEAD -> vibe</c> / <c>origin/vibe</c> / <c>tag: v1.0.0</c>。</summary>
+    public IReadOnlyList<string> Refs { get; init; } = [];
+
+    public string Author { get; init; } = string.Empty;
+
+    /// <summary>相对时间(%ar), 如 <c>2 hours ago</c>。</summary>
+    public string RelativeDate { get; init; } = string.Empty;
+
+    /// <summary>提交主题(%s)。</summary>
+    public string Subject { get; init; } = string.Empty;
+
+    /// <summary>是否为当前 HEAD 指向的提交(由 ref 装饰里的 <c>HEAD</c> 标记判定)。</summary>
+    public bool IsHead { get; init; }
+
+    /// <summary>供 GUI 显示的 ref 串, 多项以 <c> · </c> 连接。</summary>
+    public string RefsText => string.Join(" · ", Refs);
+
+    /// <summary>供 GUI 显示的作者 + 相对时间; 任一侧为空时只显示另一侧。</summary>
+    public string MetaText => string.IsNullOrEmpty(RelativeDate)
+        ? Author
+        : (string.IsNullOrEmpty(Author) ? RelativeDate : $"{Author} · {RelativeDate}");
 }
