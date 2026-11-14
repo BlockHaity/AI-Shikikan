@@ -23,7 +23,7 @@ public partial class GitPanelViewModel : ViewModelBase
     public ObservableCollection<GitFileStatus> StatusFiles { get; } = [];
     public ObservableCollection<GitCheckpointRecord> Checkpoints { get; } = [];
     public ObservableCollection<string> Branches { get; } = [];
-    public ObservableCollection<GitGraphLine> Graph { get; } = [];
+    public ObservableCollection<GitGraphCommit> Graph { get; } = [];
 
     /// <summary>视图注入的文件夹选择器，返回 null 表示取消。</summary>
     public Func<Task<string?>>? FolderPicker { get; set; }
@@ -295,7 +295,7 @@ public partial class GitPanelViewModel : ViewModelBase
     private void RefreshGraph()
     {
         if (_context is null) return;
-        foreach (var line in _runtime.GitService.GetCommitGraph(_context)) Graph.Add(line);
+        foreach (var commit in _runtime.GitService.GetCommitGraph(_context)) Graph.Add(commit);
         HasGraph = Graph.Count > 0;
     }
 

@@ -14,6 +14,7 @@
     <UserControl.Resources>
         <local:StagedToActionConverter x:Key="StagedToActionConverter"/>
         <local:GitStatusToTextConverter x:Key="GitStatusToTextConverter"/>
+        <local:NotEmptyToVisibilityConverter x:Key="NotEmptyToVisibilityConverter"/>
     </UserControl.Resources>
 
     <UserControl.Styles>
@@ -123,23 +124,44 @@
                     <TextBlock Text="{x:Static res:Strings.GitPanel_Graph}" Classes="secTitle"/>
                     <TextBlock Text="{x:Static res:Strings.GitPanel_NoGraph}" FontSize="12" Opacity="0.6"
                                IsVisible="{Binding !HasGraph}"/>
+                    <!-- 左栏为 Canvas 绘制的泳道/节点, 右栏为提交文本。
+                         每行高度 26 必须与 GitGraphLayout.RowHeight 及 Canvas 的节点行高保持一致,
+                         改任一处都要同步另一处, 否则节点与文本会逐行错位。 -->
                     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
                                   IsVisible="{Binding HasGraph}">
-                        <ItemsControl ItemsSource="{Binding Graph}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="core:GitGraphLine">
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <TextBlock FontFamily="{DynamicResource MonoThemeFontFamily}" FontSize="11"
-                                                   Text="{Binding GraphPart}"
-                                                   Foreground="{DynamicResource Primary}"/>
-                                        <TextBlock FontFamily="{DynamicResource MonoThemeFontFamily}" FontSize="11"
-                                                   Text="{Binding CommitPart}"
-                                                   Foreground="{DynamicResource OnSurfaceVariant}"
-                                                   TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <Grid ColumnDefinitions="Auto,*">
+                            <local:GitGraphCanvas Commits="{Binding Graph}" VerticalAlignment="Top" Margin="0,0,8,0"/>
+                            <ItemsControl Grid.Column="1" ItemsSource="{Binding Graph}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="core:GitGraphCommit">
+                                        <Grid Height="26" VerticalAlignment="Center"
+                                              ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                            <TextBlock Text="{Binding ShortHash}" FontSize="11"
+                                                       FontFamily="{DynamicResource MonoThemeFontFamily}"
+                                                       Foreground="{DynamicResource Primary}"
+                                                       VerticalAlignment="Center"/>
+                                            <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="6"
+                                                  VerticalAlignment="Center">
+                                                <!-- 有 refs 时以小字显示在 Subject 前; 为空则整列隐藏, 不占位 -->
+                                                <TextBlock Text="{Binding RefsText}" FontSize="9" MaxWidth="100"
+                                                           IsVisible="{Binding RefsText, Converter={StaticResource NotEmptyToVisibilityConverter}}"
+                                                           Foreground="{DynamicResource Primary}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Subject}" FontSize="11"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding RefsText}"
+                                                           VerticalAlignment="Center"/>
+                                            </Grid>
+                                            <TextBlock Grid.Column="2" Text="{Binding MetaText}" FontSize="10" MaxWidth="120"
+                                                       Foreground="{DynamicResource OnSurfaceVariant}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
                     </ScrollViewer>
                 </StackPanel>
 
