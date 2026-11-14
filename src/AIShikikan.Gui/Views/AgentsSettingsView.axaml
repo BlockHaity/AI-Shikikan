@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AIShikikan.Gui.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:theme="using:CCSWE.Avalonia.Material"
+             xmlns:res="clr-namespace:AIShikikan.Gui.Resources"
+             xmlns:local="using:AIShikikan.Gui.Views"
+             mc:Ignorable="d"
+             x:Class="AIShikikan.Gui.Views.AgentsSettingsView"
+             x:DataType="vm:SettingsPageViewModel">
+
+    <UserControl.Resources>
+        <local:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,20,24,24" Spacing="16">
+
+            <!-- 已安装的 Agent: 列表 + 选中后编辑区 -->
+            <theme:Card Classes="Outlined">
+                <StackPanel Margin="24,16" Spacing="16">
+                    <ListBox ItemsSource="{Binding UserAgents}" SelectedItem="{Binding SelectedAgent}" MaxHeight="200">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{Binding Name}" Classes="BodyMedium"/>
+                                    <TextBlock Text="{Binding Executable}" Classes="LabelSmall"
+                                               Foreground="{DynamicResource OnSurfaceVariant}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel Spacing="8" IsVisible="{Binding SelectedAgent, Converter={StaticResource NullToVisibilityConverter}}">
+                        <Grid ColumnDefinitions="*,Auto,Auto">
+                            <TextBox Text="{Binding AgentExecutableEdit}"
+                                     PlaceholderText="{x:Static res:Strings.Settings_AgentExecutable}" />
+                            <Button Grid.Column="1" Classes="FilledTonal" Margin="8,0,0,0"
+                                    Content="{x:Static res:Strings.Settings_AgentSave}"
+                                    Command="{Binding SaveAgentExecutableCommand}" />
+                            <Button Grid.Column="2" Classes="Text" Margin="8,0,0,0"
+                                    Content="{x:Static res:Strings.Settings_Remove}"
+                                    Command="{Binding RemoveAgentCommand}"
+                                    CommandParameter="{Binding SelectedAgent}" />
+                        </Grid>
+                        <TextBox Text="{Binding AgentArgsEdit}"
+                                 PlaceholderText="{x:Static res:Strings.Settings_AgentArgsPlaceholder}" />
+                        <TextBox Text="{Binding AgentPlanArgsEdit}"
+                                 PlaceholderText="{x:Static res:Strings.Settings_AgentPlanArgs}" />
+                        <TextBox Text="{Binding AgentExtraArgsEdit}"
+                                 PlaceholderText="{x:Static res:Strings.Settings_AgentExtraArgs}" />
+                        <ToggleSwitch IsChecked="{Binding AgentAllowPlanNoArgsEdit}"
+                                      Content="{x:Static res:Strings.Settings_AgentAllowPlanNoArgs}"
+                                      ToolTip.Tip="{x:Static res:Strings.Settings_AgentAllowPlanNoArgsTip}" />
+                        <TextBlock Classes="BodySmall" Text="{x:Static res:Strings.Settings_AgentEditHint}"
+                                   Foreground="{DynamicResource OnSurfaceVariant}" />
+                    </StackPanel>
+                </StackPanel>
+            </theme:Card>
+
+            <!-- 添加 Agent -->
+            <theme:Card Classes="Outlined">
+                <StackPanel Margin="24,16" Spacing="8">
+                    <TextBox PlaceholderText="{x:Static res:Strings.Settings_AgentName}"
+                             Text="{Binding NewAgentName}" />
+                    <TextBox PlaceholderText="{x:Static res:Strings.Settings_AgentExecutable}"
+                             Text="{Binding NewAgentExecutable}" />
+                    <TextBox PlaceholderText="{x:Static res:Strings.Settings_AgentArgsPlaceholder}"
+                             Text="{Binding NewAgentArgs}" />
+                    <TextBox PlaceholderText="{x:Static res:Strings.Settings_AgentPlanArgs}"
+                             Text="{Binding NewAgentPlanArgs}" />
+                    <TextBox PlaceholderText="{x:Static res:Strings.Settings_AgentExtraArgs}"
+                             Text="{Binding NewAgentExtraArgs}" />
+                    <ToggleSwitch IsChecked="{Binding NewAgentAllowPlanNoArgs}"
+                                  Content="{x:Static res:Strings.Settings_AgentAllowPlanNoArgs}"
+                                  ToolTip.Tip="{x:Static res:Strings.Settings_AgentAllowPlanNoArgsTip}" />
+                    <Button Classes="Filled" Content="{x:Static res:Strings.Settings_Add}"
+                            Command="{Binding AddAgentCommand}"/>
+                </StackPanel>
+            </theme:Card>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

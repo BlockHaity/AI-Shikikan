@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AIShikikan.Gui.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:theme="using:CCSWE.Avalonia.Material"
+             xmlns:res="clr-namespace:AIShikikan.Gui.Resources"
+             xmlns:local="using:AIShikikan.Gui.Views"
+             mc:Ignorable="d"
+             x:Class="AIShikikan.Gui.Views.AboutSettingsView"
+             x:DataType="vm:SettingsPageViewModel">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,20,24,24" Spacing="16">
+
+            <!-- 应用信息 -->
+            <theme:Card Classes="Outlined">
+                <StackPanel Margin="24,16" Spacing="16">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto">
+                        <TextBlock Classes="BodyLarge" Text="{x:Static res:Strings.Settings_AppName}" Grid.Row="0" Grid.Column="0"
+                                   Foreground="{DynamicResource OnSurfaceVariant}" />
+                        <TextBlock Classes="BodyLarge" Text="{Binding AppName}" Grid.Row="0" Grid.Column="1" />
+                        <TextBlock Classes="BodyLarge" Text="{x:Static res:Strings.Settings_Version}" Grid.Row="1" Grid.Column="0"
+                                   Foreground="{DynamicResource OnSurfaceVariant}" />
+                        <TextBlock Classes="BodyLarge" Text="{Binding AppVersion}" Grid.Row="1" Grid.Column="1" />
+                        <TextBlock Classes="BodyLarge" Text="{x:Static res:Strings.Settings_FontStandard}" Grid.Row="2" Grid.Column="0"
+                                   Foreground="{DynamicResource OnSurfaceVariant}" />
+                        <TextBlock Classes="BodyLarge" Text="{Binding FontInfo}" Grid.Row="2" Grid.Column="1" />
+                        <TextBlock Classes="BodyLarge" Text="{x:Static res:Strings.Settings_FontMono}" Grid.Row="3" Grid.Column="0"
+                                   Foreground="{DynamicResource OnSurfaceVariant}" />
+                        <TextBlock Classes="BodyLarge" Text="{Binding MonoFontInfo}" Grid.Row="3" Grid.Column="1" />
+                    </Grid>
+                </StackPanel>
+            </theme:Card>
+
+            <!-- 重置设置 -->
+            <theme:Card Classes="Outlined">
+                <StackPanel Margin="24,16" Spacing="16">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                        <Button Classes="FilledTonal" Content="{x:Static res:Strings.Settings_ResetTitle}"
+                                Command="{Binding ResetSettingsCommand}"
+                                ToolTip.Tip="{x:Static res:Strings.Settings_ResetMessage}" />
+                        <TextBlock Grid.Column="1" Classes="BodySmall" Text="{Binding ResetStatus}"
+                                   VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource OnSurfaceVariant}" />
+                    </Grid>
+                </StackPanel>
+            </theme:Card>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AIShikikan.Gui.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:theme="using:CCSWE.Avalonia.Material"
+             xmlns:res="clr-namespace:AIShikikan.Gui.Resources"
+             xmlns:local="using:AIShikikan.Gui.Views"
+             mc:Ignorable="d"
+             x:Class="AIShikikan.Gui.Views.McpSettingsView"
+             x:DataType="vm:SettingsPageViewModel">
+
+    <UserControl.Resources>
+        <local:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
+        <local:NotEmptyToVisibilityConverter x:Key="NotEmptyToVisibilityConverter"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,20,24,24" Spacing="16">
+
+            <!-- 已配置的服务器 -->
+            <theme:Card Classes="Outlined">
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" Margin="24,16,24,0">
+                        <TextBlock Classes="BodySmall" Text="{x:Static res:Strings.Settings_McpHint}"
+                                   Foreground="{DynamicResource OnSurfaceVariant}"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <Button Grid.Column="1" Classes="Text"
+                                Content="{x:Static res:Strings.Settings_McpRefresh}"
+                                Command="{Binding RefreshMcpCommand}" />
+                    </Grid>
+                    <StackPanel Margin="24,12" Spacing="12">
+                        <ListBox ItemsSource="{Binding McpItems}" SelectedItem="{Binding SelectedMcpItem}"
+                                 MaxHeight="200">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:McpItemViewModel">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding Name}" Classes="BodyMedium" />
+                                        <TextBlock Text="{Binding CommandSummary}" Classes="LabelSmall"
+                                                   Foreground="{DynamicResource OnSurfaceVariant}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel Spacing="8"
+                                    IsVisible="{Binding SelectedMcpItem, Converter={StaticResource NullToVisibilityConverter}}">
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                <ComboBox SelectedIndex="{Binding McpEditTransportIndex}"
+                                          ItemsSource="{Binding McpTransportOptions}"
+                                          PlaceholderText="{x:Static res:Strings.Settings_McpTransport}"
+                                          HorizontalAlignment="Stretch" />
+                                <Button Grid.Column="1" Classes="FilledTonal" Margin="8,0,0,0"
+                                        Content="{x:Static res:Strings.Settings_AgentSave}"
+                                        Command="{Binding SaveMcpServerCommand}" />
+                                <Button Grid.Column="2" Classes="Text" Margin="8,0,0,0"
+                                        Content="{x:Static res:Strings.Settings_Remove}"
+                                        Command="{Binding RemoveSelectedMcpServerCommand}" />
+                            </Grid>
+                            <TextBox Text="{Binding McpEditUrl}"
+                                     PlaceholderText="{x:Static res:Strings.Settings_McpUrl}"
+                                     IsVisible="{Binding IsMcpEditHttp}" />
+                            <TextBox Text="{Binding McpEditCommand}"
+                                     PlaceholderText="{x:Static res:Strings.Settings_McpCommand}"
+                                     IsVisible="{Binding IsMcpEditStdio}" />
+                            <TextBox Text="{Binding McpEditArgs}"
+                                     PlaceholderText="{x:Static res:Strings.Settings_McpArgs}"
+                                     IsVisible="{Binding IsMcpEditStdio}" />
+                            <TextBox Text="{Binding McpEditEnv}"
+                                     PlaceholderText="{x:Static res:Strings.Settings_McpEnv}"
+                                     AcceptsReturn="True" MinHeight="52"
+                                     IsVisible="{Binding IsMcpEditStdio}" />
+                            <ToggleSwitch IsChecked="{Binding McpEditEnabled}"
+                                          Content="{x:Static res:Strings.Settings_McpEnable}" />
+                            <TextBlock Classes="LabelSmall" Text="{Binding SelectedMcpItem.StatusText}"
+                                       Foreground="{DynamicResource Primary}" />
+                        </StackPanel>
+                        <TextBlock Classes="BodySmall" Text="{Binding McpStatus}"
+                                   Foreground="{DynamicResource OnSurfaceVariant}" TextWrapping="Wrap"
+                                   IsVisible="{Binding McpStatus, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
+                    </StackPanel>
+                </StackPanel>
+            </theme:Card>
+
+            <!-- 添加服务器 -->
+            <theme:Card Classes="Outlined">
+                <StackPanel Margin="24,16" Spacing="8">
+                    <TextBox PlaceholderText="{x:Static res:Strings.Settings_AgentName}"
+                             Text="{Binding NewMcpName}" />
+                    <ComboBox SelectedIndex="{Binding NewMcpTransportIndex}"
+                              ItemsSource="{Binding McpTransportOptions}"
+                              PlaceholderText="{x:Static res:Strings.Settings_McpTransport}"
+                              HorizontalAlignment="Stretch" />
+                    <TextBox PlaceholderText="{x:Static res:Strings.Settings_McpUrl}"
+                             Text="{Binding NewMcpUrl}"
+                             IsVisible="{Binding IsHttpTransport}" />
+                    <TextBox PlaceholderText="{x:Static res:Strings.Settings_McpCommand}"
+                             Text="{Binding NewMcpCommand}"
+                             IsVisible="{Binding IsStdioTransport}" />
+                    <TextBox PlaceholderText="{x:Static res:Strings.Settings_McpArgs}"
+                             Text="{Binding NewMcpArgs}"
+                             IsVisible="{Binding IsStdioTransport}" />
+                    <TextBox PlaceholderText="{x:Static res:Strings.Settings_McpEnv}"
+                             Text="{Binding NewMcpEnv}" AcceptsReturn="True" MinHeight="52"
+                             IsVisible="{Binding IsStdioTransport}" />
+                    <Button Classes="Filled" Content="{x:Static res:Strings.Settings_Add}"
+                            Command="{Binding AddMcpServerCommand}"/>
+                </StackPanel>
+            </theme:Card>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

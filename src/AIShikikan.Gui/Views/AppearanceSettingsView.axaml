@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AIShikikan.Gui.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:theme="using:CCSWE.Avalonia.Material"
+             xmlns:res="clr-namespace:AIShikikan.Gui.Resources"
+             xmlns:local="using:AIShikikan.Gui.Views"
+             mc:Ignorable="d"
+             x:Class="AIShikikan.Gui.Views.AppearanceSettingsView"
+             x:DataType="vm:SettingsPageViewModel">
+
+    <UserControl.Resources>
+        <local:IntEqualsConverter x:Key="IntEqualsConverter"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,20,24,24" Spacing="16">
+
+            <!-- 主题与语言 -->
+            <theme:Card Classes="Outlined">
+                <StackPanel Margin="24,16" Spacing="16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="BodyLarge" Text="{x:Static res:Strings.Settings_DarkTheme}" VerticalAlignment="Center" />
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsDarkTheme}" />
+                    </Grid>
+                    <theme:Divider />
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                        <TextBlock Classes="BodyLarge" Text="{x:Static res:Strings.Settings_Language}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" SelectedIndex="{Binding LanguageIndex}"
+                                  ItemsSource="{Binding LanguageOptions}" MinWidth="120" />
+                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="BodySmall"
+                                   Text="{x:Static res:Strings.Settings_RestartHint}"
+                                   IsVisible="{Binding IsRestartHintVisible}"
+                                   Foreground="{DynamicResource Primary}" Margin="0,8,0,0" />
+                    </Grid>
+                </StackPanel>
+            </theme:Card>
+
+            <!-- 字体 -->
+            <theme:Card Classes="Outlined">
+                <StackPanel Margin="24,16" Spacing="16">
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                        <TextBlock Classes="BodyLarge" Text="{x:Static res:Strings.Settings_FontStandard}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" SelectedIndex="{Binding SelectedStandardFontIndex}"
+                                  ItemsSource="{Binding StandardFontOptions}" MinWidth="200" />
+                        <TextBox Grid.Row="1" Grid.ColumnSpan="2" Width="220" Margin="0,8,0,0"
+                                 PlaceholderText="{x:Static res:Strings.Settings_FontCustomStandard}"
+                                 Text="{Binding StandardCustomFontText}"
+                                 IsVisible="{Binding SelectedStandardFontIndex, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1}" />
+                    </Grid>
+                    <theme:Divider />
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                        <TextBlock Classes="BodyLarge" Text="{x:Static res:Strings.Settings_FontMono}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" SelectedIndex="{Binding SelectedMonoFontIndex}"
+                                  ItemsSource="{Binding MonoFontOptions}" MinWidth="200" />
+                        <TextBox Grid.Row="1" Grid.ColumnSpan="2" Width="220" Margin="0,8,0,0"
+                                 PlaceholderText="{x:Static res:Strings.Settings_FontCustomMono}"
+                                 Text="{Binding MonoCustomFontText}"
+                                 IsVisible="{Binding SelectedMonoFontIndex, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1}" />
+                    </Grid>
+                </StackPanel>
+            </theme:Card>
+
+            <!-- 页面背景 -->
+            <theme:Card Classes="Outlined">
+                <StackPanel Margin="24,16" Spacing="16">
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                        <TextBlock Classes="BodyLarge" Text="{x:Static res:Strings.Settings_Background}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Classes="FilledTonal" Content="{x:Static res:Strings.Settings_SelectBg}"
+                                    Command="{Binding SelectBackgroundCommand}" />
+                            <Button Classes="Outlined" Content="{x:Static res:Strings.Settings_ClearBg}"
+                                    Command="{Binding ClearBackgroundCommand}" />
+                        </StackPanel>
+                        <Image Grid.Row="1" Grid.ColumnSpan="2"
+                               Source="{Binding BackgroundPreview}"
+                               MaxHeight="120" MaxWidth="400"
+                               IsVisible="{Binding HasBackground}"
+                               Margin="0,8,0,0" />
+                    </Grid>
+                </StackPanel>
+            </theme:Card>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

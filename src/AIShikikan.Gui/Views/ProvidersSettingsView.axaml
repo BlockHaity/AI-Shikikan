@@ -1,0 +1,189 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AIShikikan.Gui.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:theme="using:CCSWE.Avalonia.Material"
+             xmlns:res="clr-namespace:AIShikikan.Gui.Resources"
+             xmlns:local="using:AIShikikan.Gui.Views"
+             xmlns:llm="using:AIShikikan.Core.Services.Llm"
+             mc:Ignorable="d"
+             x:Class="AIShikikan.Gui.Views.ProvidersSettingsView"
+             x:DataType="vm:SettingsPageViewModel">
+
+    <UserControl.Resources>
+        <local:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
+        <local:NotEmptyToVisibilityConverter x:Key="NotEmptyToVisibilityConverter"/>
+        <local:FetchingToTextConverter x:Key="FetchingToTextConverter"/>
+        <local:IntEqualsConverter x:Key="IntEqualsConverter"/>
+        <local:ModelListVisibilityConverter x:Key="CountToVisibilityConverter"/>
+        <local:ThinkingLevelToTextConverter x:Key="ThinkingLevelToTextConverter"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,20,24,24" Spacing="16">
+
+            <!-- 已配置的提供商 -->
+            <theme:Card Classes="Outlined">
+                <StackPanel Margin="24,16" Spacing="16">
+                    <ListBox ItemsSource="{Binding ProviderItems}" SelectedItem="{Binding SelectedProvider}"
+                             MaxHeight="200">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{Binding Name}" Classes="BodyMedium"/>
+                                    <TextBlock Text="{Binding Id}" Classes="LabelSmall"
+                                               Foreground="{DynamicResource OnSurfaceVariant}"/>
+                                    <TextBlock Text="{Binding Kind}" Classes="LabelSmall"
+                                               Foreground="{DynamicResource OnSurfaceVariant}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Button Classes="Text" Content="{x:Static res:Strings.Settings_Remove}"
+                            Command="{Binding RemoveProviderCommand}" CommandParameter="{Binding SelectedProvider}"
+                            HorizontalAlignment="Right"/>
+                    <theme:Divider />
+                    <StackPanel Spacing="8" IsVisible="{Binding SelectedProvider, Converter={StaticResource NullToVisibilityConverter}}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="TitleSmall" Text="{x:Static res:Strings.Settings_ModelsTitle}"
+                                       VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                <Button Classes="FilledTonal" Content="{Binding IsFetchingModels, Converter={StaticResource FetchingToTextConverter}}"
+                                        Command="{Binding FetchModelsCommand}" IsEnabled="{Binding !IsFetchingModels}" />
+                                <Button Classes="Text" Content="{x:Static res:Strings.Settings_EnableAll}"
+                                        Command="{Binding EnableAllModelsCommand}" />
+                                <Button Classes="Text" Content="{x:Static res:Strings.Settings_DisableAll}"
+                                        Command="{Binding DisableAllModelsCommand}" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Classes="BodySmall" Text="{Binding ModelFetchError}"
+                                   Foreground="{DynamicResource Error}"
+                                   IsVisible="{Binding ModelFetchError, Converter={StaticResource NotEmptyToVisibilityConverter}}"
+                                   TextWrapping="Wrap" />
+                        <!-- 从 API 检出的候选模型: 逐个挑选添加, 不自动写入配置 -->
+                        <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding DetectedModels, Converter={StaticResource CountToVisibilityConverter}}">
+                            <ComboBox ItemsSource="{Binding DetectedModels}"
+                                      SelectedItem="{Binding SelectedDetectedModel}"
+                                      PlaceholderText="{x:Static res:Strings.Settings_DetectedModels}"
+                                      HorizontalAlignment="Stretch" Margin="0,4,8,0"/>
+                            <Button Grid.Column="1" Classes="FilledTonal" Margin="0,4,6,0"
+                                    Content="{x:Static res:Strings.Settings_AddDetected}"
+                                    Command="{Binding AddDetectedModelCommand}"
+                                    CommandParameter="{Binding SelectedDetectedModel}"
+                                    IsEnabled="{Binding CanAddDetectedModel}" />
+                            <Button Grid.Column="2" Classes="Text" Margin="0,4,0,0"
+                                    Content="{x:Static res:Strings.Settings_AddAllDetected}"
+                                    Command="{Binding AddAllDetectedModelsCommand}" />
+                        </Grid>
+                        <!-- 手动添加: API 列表里没有的型号 -->
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                            <TextBox Text="{Binding NewModelId}" FontSize="12"
+                                     PlaceholderText="{x:Static res:Strings.Settings_ManualModelWatermark}" />
+                            <Button Grid.Column="1" Classes="Text" Margin="8,0,0,0"
+                                    Content="{x:Static res:Strings.Settings_AddManual}"
+                                    Command="{Binding AddManualModelCommand}"
+                                    IsEnabled="{Binding CanAddManualModel}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,4">
+                            <TextBlock Classes="LabelSmall" Text="{x:Static res:Strings.Settings_ModelNameHeader}"
+                                       Foreground="{DynamicResource OnSurfaceVariant}"/>
+                            <TextBlock Grid.Column="1" Classes="LabelSmall" Text="{x:Static res:Strings.Settings_ContextWindow}"
+                                       Margin="8,0"
+                                       ToolTip.Tip="{x:Static res:Strings.Settings_ContextWindowTip}"
+                                       Foreground="{DynamicResource OnSurfaceVariant}"/>
+                            <TextBlock Grid.Column="2" Classes="LabelSmall" Text="{x:Static res:Strings.Settings_MaxThinking}"
+                                       Margin="0,0,8,0"
+                                       Foreground="{DynamicResource OnSurfaceVariant}"/>
+                            <TextBlock Grid.Column="3" Classes="LabelSmall" Text="{x:Static res:Strings.Settings_Remove}"
+                                       Foreground="{DynamicResource OnSurfaceVariant}"/>
+                        </Grid>
+                        <ListBox ItemsSource="{Binding ModelItems}" MaxHeight="180">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+                                        <CheckBox IsChecked="{Binding IsEnabled}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Id}" Classes="BodyMedium"
+                                                   VerticalAlignment="Center" Margin="8,0,8,0"/>
+                                        <TextBox Grid.Column="2" Width="92" Margin="0,0,8,0"
+                                                 VerticalAlignment="Center" FontSize="12"
+                                                 PlaceholderText="{x:Static res:Strings.Settings_ContextWindowAuto}"
+                                                 Text="{Binding ContextTokensText}"
+                                                 ToolTip.Tip="{x:Static res:Strings.Settings_ContextWindowTip}"/>
+                                        <ComboBox Grid.Column="3" ItemsSource="{x:Static vm:ModelItem.LevelOptions}"
+                                                  SelectedItem="{Binding MaxThinking}" MinWidth="84" Margin="0,0,8,0">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="llm:ThinkingLevel">
+                                                    <TextBlock Text="{Binding, Converter={StaticResource ThinkingLevelToTextConverter}}"/>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <Button Grid.Column="4" Classes="Text" Padding="6,2"
+                                                Content="{x:Static res:Strings.Settings_Remove}"
+                                                VerticalAlignment="Center"
+                                                Command="{Binding $parent[UserControl].((vm:SettingsPageViewModel)DataContext).RemoveModelCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="BodyLarge" Text="{x:Static res:Strings.Settings_ProviderDefaultModel}"
+                                       VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1" MinWidth="200" HorizontalAlignment="Stretch"
+                                      ItemsSource="{Binding ModelItems}"
+                                      SelectedItem="{Binding SelectedDefaultModelItem}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Id}" Classes="BodyMedium" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </theme:Card>
+
+            <!-- 添加提供商 -->
+            <theme:Card Classes="Outlined">
+                <StackPanel Margin="24,16" Spacing="8">
+                    <TextBlock Classes="TitleSmall" Text="{x:Static res:Strings.Settings_ProviderAdd}" />
+                    <TextBox PlaceholderText="{x:Static res:Strings.Settings_ProviderName}"
+                             Text="{Binding NewProviderName}" />
+                    <TextBox PlaceholderText="{x:Static res:Strings.Settings_ProviderBaseUrl}"
+                             Text="{Binding NewProviderBaseUrl}" />
+                    <TextBox
+                             Text="{Binding NewProviderApiKey}"
+                             PlaceholderText="{x:Static res:Strings.Settings_ProviderApiKey}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <ComboBox SelectedIndex="{Binding NewProviderModelSourceIndex}"
+                                  ItemsSource="{Binding NewProviderModelSourceOptions}"
+                                  HorizontalAlignment="Stretch" />
+                        <Button Grid.Column="1" Classes="FilledTonal" Margin="8,0,0,0"
+                                Content="{Binding IsFetchingNewProviderModels, Converter={StaticResource FetchingToTextConverter}}"
+                                Command="{Binding FetchNewProviderModelsCommand}"
+                                IsEnabled="{Binding !IsFetchingNewProviderModels}"/>
+                    </Grid>
+                    <TextBlock Classes="BodySmall" Text="{Binding NewProviderModelError}"
+                               Foreground="{DynamicResource Error}"
+                               IsVisible="{Binding NewProviderModelError, Converter={StaticResource NotEmptyToVisibilityConverter}}"
+                               TextWrapping="Wrap" />
+                    <ComboBox PlaceholderText="{x:Static res:Strings.Settings_ProviderModel}"
+                              Text="{Binding NewProviderCustomModel}"
+                              ItemsSource="{Binding NewProviderFetchedModels}"
+                              IsVisible="{Binding NewProviderModelSourceIndex, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1}"/>
+                    <TextBox PlaceholderText="{x:Static res:Strings.Settings_ProviderModelCustom}"
+                             Text="{Binding NewProviderCustomModel}"
+                             IsVisible="{Binding NewProviderModelSourceIndex, Converter={StaticResource IntEqualsConverter}, ConverterParameter=0}"/>
+                    <ComboBox PlaceholderText="{x:Static res:Strings.Settings_ProviderKind}"
+                              SelectedIndex="{Binding NewProviderKindIndex}"
+                              ItemsSource="{Binding ProviderKindOptions}"/>
+                    <Button Classes="Filled" Content="{x:Static res:Strings.Settings_Add}"
+                            Command="{Binding AddProviderCommand}"/>
+                </StackPanel>
+            </theme:Card>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>
