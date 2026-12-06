@@ -15,12 +15,16 @@ on:
         description: '额外测试 Native AOT 构建 (AOT 文件名带 AOT 标识)'
         type: boolean
         default: false
+      packages:
+        description: '构建并发布到 /debug 调试源'
+        type: boolean
+        default: true
       skip-if-released:
         description: '如果 v<version> 标签已存在则跳过构建'
         type: boolean
         default: false
 
-# 调试构建只读取仓库内容并上传 workflow artifacts
+# 调试构建读取仓库内容并上传 workflow artifacts; 可选触发 Packages 构建 /debug 源。
 permissions:
   contents: read
 
@@ -289,3 +293,36 @@ jobs:
           path: dist/AIShikikan-${{ needs.check.outputs.version }}-${{ matrix.rid }}-${{ inputs.configuration }}-AOT.*
           if-no-files-found: error
 
+  publish-debug:
+    name: Publish debug source
+    needs:
+      - check
+      - build
+    # 即使 Windows / macOS 矩阵失败, 只要 Linux 产物在, 仍尝试发布调试源。
+    if: ${{ !cancelled() && needs.check.outputs.run_build == 'true' && inputs.packages }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Packages debug build
+        env:
+          SOURCE_REPOSITORY: ${{ vars.SOURCE_REPOSITORY || 'BlockHaity/Packages' }}
+          SOURCE_TOKEN: ${{ secrets.PACKAGES_DISPATCH_TOKEN }}
+          PAGES_URL: ${{ vars.PAGES_URL || 'https://packages.blockhaity.eu.org' }}
+          VERSION: ${{ needs.check.outputs.version }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+          CONFIGURATION: ${{ inputs.configuration }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SOURCE_TOKEN:-}" ]; then
+            echo "::warning::未配置 PACKAGES_DISPATCH_TOKEN, 跳过 debug 源发布"
+            exit 0
+          fi
+          DEBUG_VERSION="${VERSION}-debug.${RUN_NUMBER}"
+          curl -sS -f -X POST \
+            -H "Authorization: Bearer ${SOURCE_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${SOURCE_REPOSITORY}/dispatches" \
+            -d "{\"event_type\":\"debug\",\"client_payload\":{\"app\":\"ai-shikikan\",\"version\":\"${VERSION}\",\"debug_version\":\"${DEBUG_VERSION}\",\"run_id\":\"${RUN_ID}\",\"configuration\":\"${CONFIGURATION}\",\"repository\":\"${REPOSITORY}\",\"debug\":true}}"
+          echo "已触发 debug 源构建: ${DEBUG_VERSION}"
+          echo "调试源: ${PAGES_URL%/}/debug/"

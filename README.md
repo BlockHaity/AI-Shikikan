@@ -117,6 +117,11 @@ curl -fsSL https://packages.blockhaity.eu.org/install.sh | sudo bash -s -- ai-sh
 
 脚本自动识别 apt / dnf / pacman；其他安装方式见软件源仓库 README。
 
+手动运行 `Debug Build` 时，默认会把 Linux `dotnet` 调试包发布到
+`https://packages.blockhaity.eu.org/debug/`（独立仓库 ID `blockhaity-debug`），
+不会改动稳定源。该功能需要软件源仓库配置 Secret `MAIN_REPO_TOKEN`（可读取本仓库
+Actions artifacts 的 PAT）；关闭 Debug Build 的 `packages` 输入可只保留 artifacts。
+
 ## 配置
 
 配置文件存放在用户目录：
