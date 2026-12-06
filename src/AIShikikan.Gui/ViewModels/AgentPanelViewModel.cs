@@ -94,19 +94,7 @@ public partial class AgentPanelViewModel : ViewModelBase
     private bool _isAssigning;
 
     [ObservableProperty]
-    private bool _addFormVisible;
-
-    [ObservableProperty]
     private bool _hasNoAgents;
-
-    [ObservableProperty]
-    private string _newAgentName = string.Empty;
-
-    [ObservableProperty]
-    private string _newAgentExecutable = string.Empty;
-
-    [ObservableProperty]
-    private string _newAgentDescription = string.Empty;
 
     private IReadOnlyList<Persona> _personas = [];
     public IReadOnlyList<Persona> Personas
@@ -334,41 +322,6 @@ public partial class AgentPanelViewModel : ViewModelBase
             })
             .ToList();
         _runtime.SetRosterEntries(entries);
-    }
-
-    [RelayCommand]
-    private void ToggleAddForm()
-    {
-        AddFormVisible = !AddFormVisible;
-        if (!AddFormVisible)
-        {
-            NewAgentName = string.Empty;
-            NewAgentExecutable = string.Empty;
-            NewAgentDescription = string.Empty;
-        }
-    }
-
-    [RelayCommand]
-    private void AddAgent()
-    {
-        if (string.IsNullOrWhiteSpace(NewAgentName)) return;
-
-        var name = NewAgentName.Trim();
-        var id = name.Replace(" ", "-").ToLowerInvariant();
-        var agent = new CliAgentDefinition
-        {
-            Id = id,
-            Name = name,
-            Executable = string.IsNullOrWhiteSpace(NewAgentExecutable) ? id : NewAgentExecutable.Trim(),
-            DefaultMode = "sync",
-            RequireApproval = true,
-            TimeoutMinutes = 30,
-            Description = NewAgentDescription.Trim()
-        };
-
-        AgentConfigService.SaveUserAgent(agent);
-        _shell.ReloadAgents();
-        ToggleAddForm();
     }
 
     [RelayCommand]

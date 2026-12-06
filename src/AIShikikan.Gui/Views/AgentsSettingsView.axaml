@@ -65,6 +65,9 @@
                              Text="{Binding NewAgentName}" />
                     <TextBox PlaceholderText="{x:Static res:Strings.Settings_AgentExecutable}"
                              Text="{Binding NewAgentExecutable}" />
+                    <TextBox PlaceholderText="{x:Static res:Strings.SubAgent_AddDesc}"
+                             Text="{Binding NewAgentDescription}"
+                             AcceptsReturn="True" MinHeight="48" TextWrapping="Wrap" />
                     <TextBox PlaceholderText="{x:Static res:Strings.Settings_AgentArgsPlaceholder}"
                              Text="{Binding NewAgentArgs}" />
                     <TextBox PlaceholderText="{x:Static res:Strings.Settings_AgentPlanArgs}"

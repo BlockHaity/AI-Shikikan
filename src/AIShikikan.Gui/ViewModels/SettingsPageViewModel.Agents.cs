@@ -29,6 +29,10 @@ public partial class SettingsPageViewModel
     [ObservableProperty]
     private string _newAgentExecutable = string.Empty;
 
+    /// <summary>新建 Agent 的用途描述, 会作为子代理分派时的说明文本。</summary>
+    [ObservableProperty]
+    private string _newAgentDescription = string.Empty;
+
     [ObservableProperty]
     private string _agentExecutableEdit = string.Empty;
 
@@ -86,7 +90,9 @@ public partial class SettingsPageViewModel
             DefaultMode = "sync",
             RequireApproval = true,
             TimeoutMinutes = 30,
-            Description = "GUI 创建的自定义 Agent"
+            Description = string.IsNullOrWhiteSpace(NewAgentDescription)
+                ? "GUI 创建的自定义 Agent"
+                : NewAgentDescription.Trim()
         };
 
         AgentConfigService.SaveUserAgent(agent);
@@ -94,6 +100,7 @@ public partial class SettingsPageViewModel
         AppShell.Instance.NotifyDataChanged();
         NewAgentName = string.Empty;
         NewAgentExecutable = string.Empty;
+        NewAgentDescription = string.Empty;
         NewAgentArgs = string.Empty;
         NewAgentPlanArgs = string.Empty;
         NewAgentExtraArgs = string.Empty;

@@ -67,31 +67,9 @@
                               Content="{x:Static res:Strings.SubAgent_UseCommanderPersona}"/>
             </StackPanel>
 
-            <!-- 子Agent -->
+            <!-- 子Agent: 新增与编辑统一在设置页的 Agent 程序里管理, 这里只负责会话内分派 -->
             <StackPanel Spacing="6">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Text="{x:Static res:Strings.SubAgent_Title}" Classes="secTitle"
-                               VerticalAlignment="Center"/>
-                    <Button Grid.Column="1" Classes="FilledTonal" Content="＋"
-                            Command="{Binding ToggleAddFormCommand}"
-                            ToolTip.Tip="{x:Static res:Strings.SubAgent_Add}"/>
-                </Grid>
-
-                <!-- 添加表单 -->
-                <StackPanel IsVisible="{Binding AddFormVisible}" Spacing="4">
-                    <TextBox Text="{Binding NewAgentName}"
-                             PlaceholderText="{x:Static res:Strings.SubAgent_AddName}" FontSize="12"/>
-                    <TextBox Text="{Binding NewAgentExecutable}"
-                             PlaceholderText="{x:Static res:Strings.SubAgent_AddExec}" FontSize="12"/>
-                    <TextBox Text="{Binding NewAgentDescription}"
-                             PlaceholderText="{x:Static res:Strings.SubAgent_AddDesc}" FontSize="12"
-                             AcceptsReturn="True" MinHeight="48" TextWrapping="Wrap"/>
-                    <TextBlock Text="{x:Static res:Strings.SubAgent_AddHint}" FontSize="11" Opacity="0.6"/>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <Button Grid.Column="1" Classes="Filled" Content="{x:Static res:Strings.SubAgent_Add}"
-                                Command="{Binding AddAgentCommand}"/>
-                    </Grid>
-                </StackPanel>
+                <TextBlock Text="{x:Static res:Strings.SubAgent_Title}" Classes="secTitle"/>
 
                 <!-- 列表 -->
                 <ItemsControl x:Name="SubAgentsList" ItemsSource="{Binding SubAgents}">
