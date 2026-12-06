@@ -364,16 +364,16 @@ jobs:
 
       # 通过 GitHub API 触发统一软件源仓库 (BlockHaity/Packages) 构建系统包。
       # 仓库地址可用仓库变量 SOURCE_REPOSITORY 覆盖; 未配置密钥
-      # SOURCE_REPO_TOKEN 时仅告警跳过, 不影响主仓库发布本身
+      # PACKAGES_DISPATCH_TOKEN 时仅告警跳过, 不影响主仓库发布本身
       # (软件源可随时用 workflow_dispatch 手动重建)。
       - name: Trigger software source repository
         env:
           SOURCE_REPOSITORY: ${{ vars.SOURCE_REPOSITORY || 'BlockHaity/Packages' }}
-          SOURCE_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN }}
+          SOURCE_TOKEN: ${{ secrets.PACKAGES_DISPATCH_TOKEN }}
         run: |
           set -euo pipefail
           if [ -z "${SOURCE_TOKEN:-}" ]; then
-            echo "::warning::未配置 SOURCE_REPO_TOKEN, 跳过软件源仓库触发"
+            echo "::warning::未配置 PACKAGES_DISPATCH_TOKEN, 跳过软件源仓库触发"
             exit 0
           fi
           curl -sS -f -X POST \

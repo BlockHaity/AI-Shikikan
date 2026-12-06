@@ -105,7 +105,7 @@ BlockHaity/Packages：按应用拆包 → 合并已有包 → 生成仓库元数
 
 1. 创建软件源仓库 `BlockHaity/Packages`（公开），把本地 `app-source/` 目录推送上去。
 2. 软件源仓库 Settings → Pages → Source 选择 `gh-pages` 分支。
-3. 在本仓库 Settings → Secrets and variables → Actions 新建 Secret `SOURCE_REPO_TOKEN`：一个有软件源仓库 `contents: write` 权限的 Personal Access Token。跨仓库 `repository_dispatch` 必须用 PAT，`GITHUB_TOKEN` 只作用于当前仓库。
+3. 在本仓库 Settings → Secrets and variables → Actions 新建 Secret `PACKAGES_DISPATCH_TOKEN`：一个有软件源仓库 `contents: write` 权限的 Personal Access Token。跨仓库 `repository_dispatch` 必须用 PAT，`GITHUB_TOKEN` 只作用于当前仓库。
 4. 未配置该 Secret 时发布仍会成功，只跳过自动触发；此时到软件源仓库 Actions 页面手动 Run workflow 并填 `app=ai-shikikan` 与版本号即可重建。
 5. 两个仓库均为公开仓库，软件源仓库读取本仓库 Release 资产无需额外令牌。
 
