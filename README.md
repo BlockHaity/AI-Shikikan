@@ -112,7 +112,7 @@ BlockHaity/Packages：按应用拆包 → 合并已有包 → 生成仓库元数
 Linux 一键添加软件源并安装：
 
 ```bash
-curl -fsSL https://packages.blockhaity.eu.org/install.sh | sudo bash -s -- ai-shikikan
+curl -fsSL https://packages.blockhaity.eu.org/releases/install.sh | sudo bash -s -- ai-shikikan
 ```
 
 脚本自动识别 apt / dnf / pacman；其他安装方式见软件源仓库 README。
