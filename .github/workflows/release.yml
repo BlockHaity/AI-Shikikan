@@ -314,7 +314,7 @@ jobs:
 
       # 发布索引: 主仓库只负责 zip / tar.gz 完整应用归档, 每个归档内文件按来源
       # 模块 (worker / core / gui) 归类, 并记录模块依赖链 (worker <- core <- gui)。
-      # app-source 仓库据此拆分出独立的 deb / rpm / pacman 包。
+      # 统一软件源仓库 BlockHaity/Packages 据此拆分出独立的 deb / rpm / pacman 包。
       - name: Generate distribution index
         run: |
           python3 scripts/gen_index.py \
@@ -342,7 +342,7 @@ jobs:
             exit 1
           fi
           cp CHANGELOG.md release_body.md
-          printf '\n构建版本:\n- **AOT**: Native AOT 编译, 无需 .NET 运行时, 启动最快\n- **dotnet**: 常规发布, 需要安装 .NET 10 运行时\n- **selfcontained**: 自带 .NET 运行时, 开箱即用 (仅 Windows / macOS)\n\nLinux 不提供 selfcontained 变体: deb/rpm/pacman 包已将 `dotnet-runtime` 声明为依赖, 由系统包管理器安装运行时。\n\n发布资产含 `index.json`: 记录每个归档内文件来自哪个模块 (worker / core / gui) 及模块依赖链。Linux 系统包 (deb/rpm/pacman) 由独立的软件源仓库 `app-source` 基于本索引构建并发布。\n' >> release_body.md
+          printf '\n构建版本:\n- **AOT**: Native AOT 编译, 无需 .NET 运行时, 启动最快\n- **dotnet**: 常规发布, 需要安装 .NET 10 运行时\n- **selfcontained**: 自带 .NET 运行时, 开箱即用 (仅 Windows / macOS)\n\nLinux 不提供 selfcontained 变体: deb/rpm/pacman 包已将 `dotnet-runtime` 声明为依赖, 由系统包管理器安装运行时。\n\n发布资产含 `index.json`: 记录每个归档内文件来自哪个模块 (worker / core / gui) 及模块依赖链。Linux 系统包 (deb/rpm/pacman) 由统一软件源仓库 `BlockHaity/Packages` 基于本索引构建并发布。\n' >> release_body.md
 
       - name: Create Release
         uses: softprops/action-gh-release@v3.0.3
@@ -362,12 +362,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # 通过 GitHub API 触发软件源仓库 (app-source) 构建系统包。
-      # 软件源仓库地址已写死; 未配置密钥 SOURCE_REPO_TOKEN 时仅告警跳过,
-      # 不影响主仓库发布本身 (软件源可随时用 workflow_dispatch 手动重建)。
+      # 通过 GitHub API 触发统一软件源仓库 (BlockHaity/Packages) 构建系统包。
+      # 仓库地址可用仓库变量 SOURCE_REPOSITORY 覆盖; 未配置密钥
+      # SOURCE_REPO_TOKEN 时仅告警跳过, 不影响主仓库发布本身
+      # (软件源可随时用 workflow_dispatch 手动重建)。
       - name: Trigger software source repository
         env:
-          SOURCE_REPOSITORY: BlockHaity/AI-Shikikan-App-Source
+          SOURCE_REPOSITORY: ${{ vars.SOURCE_REPOSITORY || 'BlockHaity/Packages' }}
           SOURCE_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN }}
         run: |
           set -euo pipefail
@@ -379,5 +380,5 @@ jobs:
             -H "Authorization: Bearer ${SOURCE_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${SOURCE_REPOSITORY}/dispatches" \
-            -d "{\"event_type\":\"release\",\"client_payload\":{\"version\":\"${{ needs.check.outputs.version }}\",\"tag\":\"v${{ needs.check.outputs.version }}\",\"repository\":\"${GITHUB_REPOSITORY}\"}}"
-          echo "已触发软件源仓库: ${SOURCE_REPOSITORY} (version=${{ needs.check.outputs.version }})"
+            -d "{\"event_type\":\"release\",\"client_payload\":{\"app\":\"ai-shikikan\",\"version\":\"${{ needs.check.outputs.version }}\",\"tag\":\"v${{ needs.check.outputs.version }}\",\"repository\":\"${GITHUB_REPOSITORY}\"}}"
+          echo "已触发软件源仓库: ${SOURCE_REPOSITORY} (app=ai-shikikan, version=${{ needs.check.outputs.version }})"

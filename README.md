@@ -88,31 +88,31 @@ Windows 对应 `.\debug.ps1 [-NoBuild] [-Configuration Debug] [app arguments...]
 
 ## 打包与软件源
 
-主仓库只产出 `zip` / `tar.gz` 完整应用归档，并附带 `index.json` —— 记录归档内每个文件来自哪个模块（`worker` / `core` / `gui`）及模块依赖链（`worker ← core ← gui`）。apt / rpm / pacman 系统包由独立的软件源仓库 [BlockHaity/AI-Shikikan-App-Source](https://github.com/BlockHaity/AI-Shikikan-App-Source) 基于该索引构建，并发布到其 `gh-pages` 分支。
+主仓库只产出 `zip` / `tar.gz` 完整应用归档，并附带 `index.json` —— 记录归档内每个文件来自哪个模块（`worker` / `core` / `gui`）及模块依赖链（`worker ← core ← gui`）。apt / rpm / pacman 系统包由统一软件源仓库 [BlockHaity/Packages](https://github.com/BlockHaity/Packages) 基于该索引构建；该仓库同时托管 BlockHaity 名下的其他应用，AI-Shikikan 只是其中一个 `apps/ai-shikikan/` 应用配置。
 
 Linux 归档只有 `AOT` 与 `dotnet` 两种变体，不再自带 .NET 运行时；系统包将 `dotnet-runtime` 声明为依赖，由包管理器安装运行时。Windows / macOS 仍保留 `selfcontained`。
 
 ```
 主仓库 Release（zip/tar + index.json）
-        │ repository_dispatch
+        │ repository_dispatch (app=ai-shikikan)
         ▼
-app-source：按索引拆包 → 生成仓库元数据 → gh-pages
+BlockHaity/Packages：按应用拆包 → 合并已有包 → 生成仓库元数据 → gh-pages
 ```
 
 ### 仓库配置
 
-软件源仓库地址已写死在 [release.yml](.github/workflows/release.yml) 的 `SOURCE_REPOSITORY`（默认 `BlockHaity/AI-Shikikan-App-Source`），更换时直接改这一行。
+软件源仓库地址取自 [release.yml](.github/workflows/release.yml) 的 `SOURCE_REPOSITORY`（默认 `BlockHaity/Packages`，可用仓库变量覆盖）。
 
-1. 创建软件源仓库 `BlockHaity/AI-Shikikan-App-Source`（公开），把本地 `app-source/` 目录推送上去。
+1. 创建软件源仓库 `BlockHaity/Packages`（公开），把本地 `app-source/` 目录推送上去。
 2. 软件源仓库 Settings → Pages → Source 选择 `gh-pages` 分支。
 3. 在本仓库 Settings → Secrets and variables → Actions 新建 Secret `SOURCE_REPO_TOKEN`：一个有软件源仓库 `contents: write` 权限的 Personal Access Token。跨仓库 `repository_dispatch` 必须用 PAT，`GITHUB_TOKEN` 只作用于当前仓库。
-4. 未配置该 Secret 时发布仍会成功，只跳过自动触发；此时到软件源仓库 Actions 页面手动 Run workflow 并填版本号即可重建。
+4. 未配置该 Secret 时发布仍会成功，只跳过自动触发；此时到软件源仓库 Actions 页面手动 Run workflow 并填 `app=ai-shikikan` 与版本号即可重建。
 5. 两个仓库均为公开仓库，软件源仓库读取本仓库 Release 资产无需额外令牌。
 
 Linux 一键添加软件源并安装：
 
 ```bash
-curl -fsSL https://blockhaity.github.io/ai-shikikan-app-source/install.sh | sudo bash
+curl -fsSL https://packages.blockhaity.eu.org/install.sh | sudo bash -s -- ai-shikikan
 ```
 
 脚本自动识别 apt / dnf / pacman；其他安装方式见软件源仓库 README。
